@@ -1,0 +1,5 @@
+# Adds the graphics card (Intel or AMD): 3D view, picture and video encoding then run on it instead of the CPU.
+services:
+  bambu-studio:
+    devices:
+      - /dev/dri:/dev/dri

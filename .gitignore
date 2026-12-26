@@ -1,0 +1,5 @@
+# Never commit settings, the login session or local pictures.
+.env
+config/
+projects/
+*.png

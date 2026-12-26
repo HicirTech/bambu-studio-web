@@ -1,0 +1,42 @@
+# Bambu Studio in the browser. Settings come from .env, see .env.example; every one has a default.
+# With a graphics card add compose.gpu.yaml.
+services:
+  bambu-studio:
+    image: lscr.io/linuxserver/bambustudio:v02.09.02.62-ls183@sha256:249ce317403dae972aa567d92472ab04dae87e057cfbe62c6d8b262e08ba72c1
+    container_name: bambu-studio-web
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      # Without a password the page has no login.
+      CUSTOM_USER: ${WEB_USER:-bambu}
+      PASSWORD: ${WEB_PASSWORD:-}
+      # Uploads from the page land here.
+      FILE_MANAGER_PATH: /projects
+      # Start the program again when it is closed or crashes.
+      RESTART_APP: "true"
+      # The image offers a root terminal and a program launcher in the page. Bambu Studio needs neither.
+      DISABLE_SUDO: "true"
+      DISABLE_TERMINALS: "true"
+      SELKIES_COMMAND_ENABLED: "false"
+      SELKIES_UI_SIDEBAR_SHOW_APPS: "false"
+      # Empty: only the page itself may open the stream, not another site open in the same browser.
+      SELKIES_ALLOWED_ORIGINS: ""
+    ports:
+      # 3001 is HTTPS with a self-signed certificate, 3000 is plain HTTP for a reverse proxy.
+      - "${PORT:-3001}:${CONTAINER_PORT:-3001}"
+    shm_size: 1gb
+    # Keeps the program from taking all the memory of the host.
+    mem_limit: ${MEM_LIMIT:-3g}
+    volumes:
+      # Holds the Bambu login session: treat it as a secret.
+      - ${CONFIG_DIR:-./config}:/config
+      - ${PROJECTS_DIR:-./projects}:/projects
+      - ./custom-cont-init.d:/custom-cont-init.d:ro
+    healthcheck:
+      # Any answer counts: with a password set it is 401.
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
